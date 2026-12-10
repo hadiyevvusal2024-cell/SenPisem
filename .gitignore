@@ -1,5 +1,4 @@
-@"
-# Runtime folders
+﻿# Runtime folders
 cache/
 logs/
 exports/
@@ -20,13 +19,12 @@ env/
 
 # Secrets
 .env
-*token*
-*password*
-*secret*
+secrets.json
+tokens.json
+credentials.json
 
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-"@ | Set-Content -Path .gitignore -Encoding utf8
