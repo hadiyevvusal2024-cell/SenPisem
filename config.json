@@ -1,0 +1,26 @@
+{
+  "user_agent": "ShopScout/1.0 (577E student project; team@example.com)",
+  "sources": {
+    "books_base_url": "https://books.toscrape.com/",
+    "api_base_url": "https://dummyjson.com"
+  },
+  "http": {
+    "delay_seconds": 1.0,
+    "connect_timeout": 5,
+    "read_timeout": 15,
+    "max_retries": 3,
+    "base_retry_delay": 1,
+    "max_retry_after": 60
+  },
+  "cache": {
+    "ttl_minutes": 60
+  },
+  "api": {
+    "page_size": 30
+  },
+  "currency_rates_to_azn": {
+    "AZN": "1.00",
+    "USD": "1.70",
+    "GBP": "2.20"
+  }
+}
