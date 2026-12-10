@@ -1,5 +1,5 @@
 {
-  "user_agent": "ShopScout/1.0 (577E student project; team@example.com)",
+  "user_agent": "ShopScout/1.0 (SenPisem student project; hadiyevvusal2024@gmail.com)",
   "sources": {
     "books_base_url": "https://books.toscrape.com/",
     "api_base_url": "https://dummyjson.com"
