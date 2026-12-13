@@ -21,3 +21,17 @@ def show_menu(book_count, last_scrape, api_count, logged_in):
     print("11. Request log and cache status")
     print("0. Exit")
     print("========================================")
+
+
+def ask_choice():
+    while True:
+        choice = input("Enter your choice (0-11): ").strip()
+        if choice == "":
+            print("Please enter a choice.")
+        elif not choice.isdigit():
+            print("Please enter a number, not letters.")
+        elif int(choice) < 0 or int(choice) > 11:
+            print("Invalid choice. Please enter a number between 0 and 11.")
+        else:
+            return int(choice)
+           
