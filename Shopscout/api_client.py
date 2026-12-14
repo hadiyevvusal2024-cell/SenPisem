@@ -1,5 +1,9 @@
+from unittest import skip
+from urllib.parse import urljoin
 
 import requests 
+import time
+
 BASE_URL = "https://dummyjson.com"
 PRODUCTS_ENDPOINT = "/products"
 SEARCH_ENDPOINT = "/products/search"
@@ -29,9 +33,9 @@ def search_products(query):
         raise ValueError("Query must be a string")
     if not query.strip():
         raise ValueError("Query cannot be empty")
-    url = BASE_URL + SEARCH_ENDPOINT + f"?q={query}"
-    response = requests.get(url)
-    response.raise_for_status()
+    response = requests.get(BASE_URL + SEARCH_ENDPOINT, params={"q": query.strip()}, timeout=10)
+    if response.status_code != 200:
+        raise RuntimeError(f"API error: {response.status_code}")
     content_type = response.headers.get("Content-Type", "")
     if "application/json" not in content_type:
         raise ValueError("Response is not in JSON format")
@@ -43,13 +47,18 @@ def search_products(query):
     return data
 
 def get_products_by_category(category):
-    url = BASE_URL + CATEGORY_ENDPOINT + f"/{category}"
-    response = requests.get(url)
-    response.raise_for_status()
+    if not isinstance(category, str):
+        raise ValueError("Category must be a string")
+    if not category.strip():
+        raise ValueError("Category cannot be empty")
+    url = BASE_URL + CATEGORY_ENDPOINT + f"/{category.strip()}"
+    response = requests.get(url, timeout=10)
+    if response.status_code != 200:
+         raise RuntimeError(f"API error: {response.status_code}")
     content_type = response.headers.get("Content-Type", "")
     if "application/json" not in content_type:
         raise ValueError("Response is not in JSON format")
-    data = response.json()
+    data = _parse_json(response)
     if not isinstance(data.get("products"), list):  
         raise ValueError("Invalid products data")
     if not isinstance(data.get("total"), int):
@@ -58,7 +67,38 @@ def get_products_by_category(category):
 
 def get_category_list():
     url = BASE_URL + CATEGORY_LIST_ENDPOINT
-    response = requests.get(url)
-    response.raise_for_status()
+    response = requests.get(url, timeout=10)
+    if response.status_code != 200:
+        raise RuntimeError(f"API error: {response.status_code}")
     return response.json()
 
+def _parse_json(response):
+    content_type = response.headers.get("Content-Type", "")
+    if "application/json" not in content_type:
+        raise ValueError("Response is not in JSON format")
+    return response.json()
+
+def fetch_products(limit=30, BASE_URL=BASE_URL):
+    skip = 0
+    all_products = []
+    while True:
+        url = urljoin(BASE_URL.rstrip("/") + "/", "products")
+        params = {"limit": limit, "skip": skip}
+        response = requests.get(url, params=params, timeout=10)
+        if response.status_code != 200:
+            raise RuntimeError(f"API error: {response.status_code}")
+        data = _parse_json(response)  
+        products = data.get("products", [])
+        if not isinstance(products, list):
+            raise ValueError("Invalid products format")
+        all_products.extend(products)
+        total = data.get("total")
+        if not isinstance(total, int):
+            raise ValueError("Invalid total format")
+        if not products:
+            break
+        skip += limit
+        if skip >= total:
+            break
+        time.sleep(0.5)
+    return all_products
