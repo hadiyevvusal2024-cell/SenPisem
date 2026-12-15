@@ -1,4 +1,5 @@
 import requests
+import time 
 
 session = requests.Session()
 session.headers.update({
@@ -7,3 +8,26 @@ session.headers.update({
 })
 
 TIMEOUT = (5, 15)
+
+MAX_RETRIES = 3
+BASE_RETRY_DELAY = 1
+def fetch(url, method="GET", params=None, json=None, headers=None):
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            response = session.request(
+                method=method,
+                url=url,
+                params=params,
+                json=json,
+                headers=headers,
+                timeout=TIMEOUT
+            )
+
+            response.raise_for_status()
+            return response
+
+        except requests.RequestException:
+            if attempt == MAX_RETRIES:
+                raise
+
+            time.sleep(BASE_RETRY_DELAY * (2 ** attempt))
