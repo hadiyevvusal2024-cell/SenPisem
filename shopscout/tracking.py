@@ -94,3 +94,30 @@ def compare_products(old_products, new_products, source=None,
                     and is_in_scope(old, source, category)):
                 changes["disappeared"].append(old)
     return changes
+
+def price_change_percent(old_price, new_price):
+    """Return the change in percent with two decimals, as a Decimal."""
+    old, new = Decimal(old_price), Decimal(new_price)
+    percent = (new - old) / old * 100
+    return percent.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def is_price_changed(old, new):
+    """Compare prices as numbers, so '9.9' equals '9.90'."""
+    return Decimal(old["price"]) != Decimal(new["price"])
+
+
+def is_stock_changed(old, new):
+    """An unknown (None) stock count is not a change."""
+    if old["in_stock"] != new["in_stock"]:
+        return True
+    if old["stock"] is None or new["stock"] is None:
+        return False
+    return old["stock"] != new["stock"]
+
+
+def is_in_scope(product, source, category):
+    """Was this product supposed to be found by the run?"""
+    if product["source"] != source:
+        return False
+    return category is None or product["category"] == category

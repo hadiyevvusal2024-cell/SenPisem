@@ -57,3 +57,24 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(saved["first_seen"], "2026-12-01 10:00:00")
         self.assertEqual(saved["last_changed"], "2026-12-01 10:00:00")
         self.assertEqual(saved["last_seen"], "2026-12-02 10:00:00")
+    def test_missing_is_kept_and_reported_once(self):
+        old = [product("BK-1")]
+        changes = compare_products(old, [], "books", complete=True)
+        saved = apply_changes(old, [], changes)
+        self.assertTrue(saved[0]["missing"])
+        again = compare_products(saved, [], "books", complete=True)
+        self.assertEqual(again["disappeared"], [])
+
+    def test_history(self):
+        history = {}
+        run = record_run([], "books", "all", "complete")
+        first = [product("BK-1")]
+        update_price_history(history, compare_products([], first), run)
+        second = [product("BK-1", "12.00")]
+        update_price_history(history, compare_products(first, second), run)
+        self.assertEqual([e["price"] for e in history["BK-1"]], ["10.00", "12.00"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+    
