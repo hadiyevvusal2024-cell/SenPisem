@@ -25,7 +25,6 @@ MAX_RETRY_AFTER = HTTP_CONFIG["max_retry_after"]
 
 
 class FetchError(Exception):
-    """HTTP sorğusu uğursuz olduqda yaranan xüsusi xəta."""
     pass
 
 
@@ -37,7 +36,6 @@ session.headers.update({
 
 
 def fetch(url, method="GET", params=None, json=None, headers=None):
-    # robots.txt sorğusunun təkrar yoxlanmasının qarşısını alırıq
     if urlparse(url).path.rstrip("/") != "/robots.txt":
         from .robots import is_allowed
 

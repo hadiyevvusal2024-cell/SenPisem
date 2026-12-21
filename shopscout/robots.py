@@ -37,6 +37,5 @@ def is_allowed(url, user_agent):
     return parser.can_fetch(user_agent, url)
 
 
-# Köhnə funksiya adını da saxlayırıq
 def can_fetch(url, user_agent="ShopScout/1.0"):
     return is_allowed(url, user_agent)
