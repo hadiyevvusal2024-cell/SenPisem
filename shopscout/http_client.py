@@ -1,14 +1,32 @@
 
 import requests
 import time
+import json
+from pathlib import Path
+
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
+
+with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+    CONFIG = json.load(file)
+
+HTTP_CONFIG = CONFIG["http"]
+
+TIMEOUT = (
+    HTTP_CONFIG["connect_timeout"],
+    HTTP_CONFIG["read_timeout"]
+)
+
+MAX_RETRIES = HTTP_CONFIG["max_retries"]
+BASE_RETRY_DELAY = HTTP_CONFIG["base_retry_delay"]
+DELAY_SECONDS = HTTP_CONFIG["delay_seconds"]
+MAX_RETRY_AFTER = HTTP_CONFIG["max_retry_after"]
 
 session = requests.Session()
 session.headers.update({
-    "User-Agent": "ShopScout/1.0",
+    "User-Agent": CONFIG["user_agent"],
     "Accept": "text/html,application/json"
 })
 
-TIMEOUT = (5, 15)
 
 MAX_RETRIES = 3
 BASE_RETRY_DELAY = 1
@@ -16,6 +34,8 @@ BASE_RETRY_DELAY = 1
 def fetch(url, method="GET", params=None, json=None, headers=None):
     for attempt in range(MAX_RETRIES + 1):
         try:
+            time.sleep(DELAY_SECONDS)
+
             response = session.request(
                 method=method,
                 url=url,
@@ -35,7 +55,17 @@ def fetch(url, method="GET", params=None, json=None, headers=None):
             if attempt == MAX_RETRIES:
                 raise
 
-            time.sleep(BASE_RETRY_DELAY * (2 ** attempt))
+            retry_after = response.headers.get("Retry-After")
+
+            if response.status_code == 429 and retry_after:
+                try:
+                    wait_time = min(float(retry_after), MAX_RETRY_AFTER)
+                except ValueError:
+                    wait_time = BASE_RETRY_DELAY * (2 ** attempt)
+            else:
+                wait_time = BASE_RETRY_DELAY * (2 ** attempt)
+
+            time.sleep(wait_time)
 
         except (requests.ConnectionError, requests.Timeout):
             if attempt == MAX_RETRIES:
