@@ -28,9 +28,6 @@ session.headers.update({
 })
 
 
-MAX_RETRIES = 3
-BASE_RETRY_DELAY = 1
-
 def fetch(url, method="GET", params=None, json=None, headers=None):
     for attempt in range(MAX_RETRIES + 1):
         try:
