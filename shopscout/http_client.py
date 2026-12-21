@@ -1,9 +1,10 @@
-
 import requests
 import time
 import json
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode
+
+from . import cache
 
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
@@ -35,12 +36,25 @@ session.headers.update({
 })
 
 
-def fetch(url, method="GET", params=None, json=None, headers=None):
+def fetch(url, method="GET", params=None, json=None, headers=None, use_cache=True):
+    method = method.upper()
+
+    cache_url = url
+
+    if params and method == "GET":
+        cache_url = f"{url}?{urlencode(params)}"
+
     if urlparse(url).path.rstrip("/") != "/robots.txt":
         from .robots import is_allowed
 
         if not is_allowed(url, CONFIG["user_agent"]):
             raise FetchError(f"robots.txt bu URL-ə icazə vermir: {url}")
+
+    if use_cache and method == "GET":
+        cached_response = cache.get(cache_url)
+
+        if cached_response is not None:
+            return cached_response
 
     for attempt in range(MAX_RETRIES + 1):
         try:
@@ -56,6 +70,10 @@ def fetch(url, method="GET", params=None, json=None, headers=None):
             )
 
             response.raise_for_status()
+
+            if use_cache and method == "GET":
+                cache.set(cache_url, response)
+
             return response
 
         except requests.HTTPError as error:
