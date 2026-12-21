@@ -68,3 +68,28 @@ def set(url, response):
         json.dump(data, file)
 
     temporary_path.replace(cache_path)
+
+def clear_cache():
+    for cache_file in CACHE_DIR.glob("*.json"):
+        cache_file.unlink()
+
+def cache_info():
+    files = list(CACHE_DIR.glob("*.json"))
+
+    if not files:
+        return {
+            "file_count": 0,
+            "size_bytes": 0,
+            "oldest_entry": None,
+            "newest_entry": None
+        }
+
+    oldest = min(files, key=lambda file: file.stat().st_mtime)
+    newest = max(files, key=lambda file: file.stat().st_mtime)
+
+    return {
+        "file_count": len(files),
+        "size_bytes": sum(file.stat().st_size for file in files),
+        "oldest_entry": oldest.stat().st_mtime,
+        "newest_entry": newest.stat().st_mtime
+    }
