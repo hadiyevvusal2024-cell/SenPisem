@@ -63,13 +63,119 @@ def parse_availability(text):
 
 
 def current_time():
-    """Local time in the shared format."""
     return datetime.now().strftime(TIME_FORMAT)
 
 
 def build_product(**fields):
-    """Add timestamps to the fields and validate the result."""
     now = current_time()
     product = dict(fields, first_seen=now, last_seen=now, last_changed=now)
     validate_product(product)
     return product
+
+def validate_product(product):
+    required = (
+        "key", "source", "title", "category", "price", "currency", "rating",
+        "in_stock", "stock", "url", "image_url",
+        "first_seen", "last_seen", "last_changed",
+    )
+    for name in required:
+        if name not in product:
+            raise RejectedRecord(f"field '{name}' is missing")
+
+    if product["source"] not in ("books", "api"):
+        raise RejectedRecord("source must be 'books' or 'api'")
+    for name in ("key", "title"):
+        if not isinstance(product[name], str) or not product[name].strip():
+            raise RejectedRecord(f"{name} is empty")
+    if not isinstance(product["category"], str):
+        raise RejectedRecord("category must be text")
+
+    if not isinstance(product["price"], str):
+        raise RejectedRecord("price must be text")
+    if parse_price(product["price"]) <= 0:
+        raise RejectedRecord("price must be greater than 0")
+    if product["currency"] not in CURRENCIES:
+        raise RejectedRecord(f"unknown currency '{product['currency']}'")
+
+    rating = product["rating"]
+    if type(rating) not in (int, float) or not 0 <= rating <= 5:
+        raise RejectedRecord(f"rating '{rating}' is not between 0 and 5")
+    if not isinstance(product["in_stock"], bool):
+        raise RejectedRecord("in_stock must be true or false")
+    stock = product["stock"]
+    if stock is not None and (type(stock) is not int or stock < 0):
+        raise RejectedRecord(f"stock '{stock}' is not a valid number")
+
+    for name in ("url", "image_url"):
+        if not str(product[name]).startswith("https://"):
+            raise RejectedRecord(f"{name} is not a full https address")
+    for name in ("first_seen", "last_seen", "last_changed"):
+        try:
+            datetime.strptime(product[name], TIME_FORMAT)
+        except (TypeError, ValueError):
+            raise RejectedRecord(f"{name} has a wrong format") from None
+    return True
+
+
+def normalize_book(raw):
+    try:
+        url = raw["url"]
+        in_stock, stock = parse_availability(raw["availability"])
+        product = build_product(
+            key=parse_book_key(url),
+            source="books",
+            title=raw["title"].strip(),
+            category=raw.get("category", "").strip(),
+            price=str(round_money(parse_price(raw["price"]))),
+            currency="GBP",
+            rating=parse_rating_word(raw["rating"]),
+            in_stock=in_stock,
+            stock=stock,
+            url=url,
+            image_url=raw["image_url"],
+        )
+    except KeyError as error:
+        reason = f"field {error} is missing"
+    except (AttributeError, TypeError):
+        reason = "a field has the wrong type"
+    except RejectedRecord as error:
+        reason = str(error)
+    else:
+        for name in DETAIL_FIELDS:
+            if name in raw:
+                product[name] = raw[name]
+        return product
+
+    message = f"Skipped {raw.get('url', 'unknown book')}: {reason}"
+    logger.warning(message)
+    raise RejectedRecord(message)
+
+
+def normalize_api(raw):
+
+    try:
+        price = parse_price(raw["price"])
+        discount = parse_price(raw.get("discountPercentage", 0))
+        final_price = round_money(price * (1 - discount / 100))
+        stock = raw.get("stock")
+        return build_product(
+            key=f"API-{int(raw['id'])}",
+            source="api",
+            title=raw["title"].strip(),
+            category=raw.get("category", "").strip(),
+            price=str(final_price),
+            currency="USD",
+            rating=raw["rating"],
+            in_stock=type(stock) is int and stock > 0,
+            stock=stock,
+            url=raw["url"],
+            image_url=raw["thumbnail"],
+        )
+    except KeyError as error:
+        reason = f"field {error} is missing"
+    except (AttributeError, TypeError, ValueError) as error:
+        reason = str(error)
+
+    message = f"Skipped API-{raw.get('id', '?')}: {reason}"
+    logger.warning(message)
+    raise RejectedRecord(message)
