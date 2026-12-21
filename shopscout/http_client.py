@@ -27,7 +27,6 @@ session.headers.update({
     "Accept": "text/html,application/json"
 })
 
-
 def fetch(url, method="GET", params=None, json=None, headers=None):
     for attempt in range(MAX_RETRIES + 1):
         try:
