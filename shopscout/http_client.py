@@ -4,6 +4,7 @@ import time
 import json
 from pathlib import Path
 
+
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
 
 with open(CONFIG_PATH, "r", encoding="utf-8") as file:
@@ -21,11 +22,18 @@ BASE_RETRY_DELAY = HTTP_CONFIG["base_retry_delay"]
 DELAY_SECONDS = HTTP_CONFIG["delay_seconds"]
 MAX_RETRY_AFTER = HTTP_CONFIG["max_retry_after"]
 
+
+class FetchError(Exception):
+    """HTTP sorğusu uğursuz olduqda yaranan xüsusi xəta."""
+    pass
+
+
 session = requests.Session()
 session.headers.update({
     "User-Agent": CONFIG["user_agent"],
     "Accept": "text/html,application/json"
 })
+
 
 def fetch(url, method="GET", params=None, json=None, headers=None):
     for attempt in range(MAX_RETRIES + 1):
@@ -44,18 +52,25 @@ def fetch(url, method="GET", params=None, json=None, headers=None):
             response.raise_for_status()
             return response
 
-        except requests.HTTPError:
+        except requests.HTTPError as error:
             if response.status_code not in (429, 500, 502, 503, 504):
-                raise
+                raise FetchError(
+                    f"HTTP xətası: {response.status_code}"
+                ) from error
 
             if attempt == MAX_RETRIES:
-                raise
+                raise FetchError(
+                    f"HTTP sorğusu {MAX_RETRIES} cəhddən sonra uğursuz oldu."
+                ) from error
 
             retry_after = response.headers.get("Retry-After")
 
             if response.status_code == 429 and retry_after:
                 try:
-                    wait_time = min(float(retry_after), MAX_RETRY_AFTER)
+                    wait_time = min(
+                        float(retry_after),
+                        MAX_RETRY_AFTER
+                    )
                 except ValueError:
                     wait_time = BASE_RETRY_DELAY * (2 ** attempt)
             else:
@@ -63,8 +78,15 @@ def fetch(url, method="GET", params=None, json=None, headers=None):
 
             time.sleep(wait_time)
 
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout) as error:
             if attempt == MAX_RETRIES:
-                raise
+                raise FetchError(
+                    f"Bağlantı xətası: {error}"
+                ) from error
 
             time.sleep(BASE_RETRY_DELAY * (2 ** attempt))
+
+        except requests.RequestException as error:
+            raise FetchError(
+                f"Sorğu xətası: {error}"
+            ) from error
