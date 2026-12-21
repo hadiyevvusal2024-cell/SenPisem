@@ -42,10 +42,3 @@ def fetch(url, method="GET", params=None, json=None, headers=None):
                 raise
 
             time.sleep(BASE_RETRY_DELAY * (2 ** attempt))
-
-if __name__ == "__main__":
-    try:
-        response = fetch("https://httpbin.org/status/500")
-        print(response.status_code)
-    except requests.RequestException as error:
-        print("Xəta:", error)
