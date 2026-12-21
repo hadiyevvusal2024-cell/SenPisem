@@ -3,6 +3,7 @@ import requests
 import time
 import json
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
@@ -36,6 +37,13 @@ session.headers.update({
 
 
 def fetch(url, method="GET", params=None, json=None, headers=None):
+    # robots.txt sorğusunun təkrar yoxlanmasının qarşısını alırıq
+    if urlparse(url).path.rstrip("/") != "/robots.txt":
+        from .robots import is_allowed
+
+        if not is_allowed(url, CONFIG["user_agent"]):
+            raise FetchError(f"robots.txt bu URL-ə icazə vermir: {url}")
+
     for attempt in range(MAX_RETRIES + 1):
         try:
             time.sleep(DELAY_SECONDS)
