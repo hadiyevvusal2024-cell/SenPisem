@@ -13,17 +13,17 @@ DETAIL_FIELDS = ("upc", "reviews", "description")
 
 
 class RejectedRecord(ValueError):
+    pass
 
-
-    def parse_price(value):
-        text = str(value).replace("Â", "").replace("£", "").strip()
-        try:
-            price = Decimal(text)
-        except InvalidOperation:
-            raise RejectedRecord(f"price text '{value}' is not a number") from None
-        if not price.is_finite():
-            raise RejectedRecord(f"price text '{value}' is not a number")
-        return price
+def parse_price(value):
+    text = str(value).replace("Â", "").replace("£", "").strip()
+    try:
+        price = Decimal(text)
+    except InvalidOperation:
+        raise RejectedRecord(f"price text '{value}' is not a number") from None
+    if not price.is_finite():
+        raise RejectedRecord(f"price text '{value}' is not a number")
+    return price
 
 def round_money(amount):
     """Round to two decimals and return Decimal."""
