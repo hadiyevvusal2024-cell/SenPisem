@@ -1,0 +1,30 @@
+﻿# Runtime folders
+cache/
+logs/
+exports/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Broken/backup data files and temp files
+*.broken-*
+*.tmp
+
+# Secrets
+.env
+secrets.json
+tokens.json
+credentials.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
