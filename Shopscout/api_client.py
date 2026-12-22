@@ -1,32 +1,14 @@
-from unittest import skip
-from urllib.parse import urljoin
 
+from urllib.parse import urljoin
 import requests 
-import time
+import json
+from pathlib import Path
 
 BASE_URL = "https://dummyjson.com"
 PRODUCTS_ENDPOINT = "/products"
 SEARCH_ENDPOINT = "/products/search"
 CATEGORY_ENDPOINT = "/products/category"
 CATEGORY_LIST_ENDPOINT = "/products/category-list"
-
-def get_products(limit=30, skip=0):
-    if not 10 <= limit <= 100:
-        raise ValueError("Limit must be between 10 and 100")
-    if skip < 0:
-        raise ValueError("Skip cannot be negative")
-    url = BASE_URL + PRODUCTS_ENDPOINT + f"?limit={limit}&skip={skip}&select=title,price,description,category,thumbnail"
-    response = requests.get(url)
-    response.raise_for_status()
-    content_type = response.headers.get("Content-Type", "")
-    if "application/json" in content_type:
-        raise ValueError("Response is not in JSON format")
-    data = response.json()
-    if not isinstance(data.get("products"), list):
-        raise ValueError("Invalid products data")
-    if not isinstance(data.get("total"), int):
-        raise ValueError("Invalid total value")
-    return data
 
 def search_products(query):
     if not isinstance(query, str):
@@ -100,5 +82,11 @@ def fetch_products(limit=30, BASE_URL=BASE_URL):
         skip += limit
         if skip >= total:
             break
-        time.sleep(0.5)
     return all_products
+
+def load_config():
+    config_path = Path(__file__).parent.parent/"config.json"
+    with open(config_path, encoding="utf-8") as file:
+        return json.load(file)
+config = load_config()
+BASE_URL = config["sources"]["api_base_url"]
