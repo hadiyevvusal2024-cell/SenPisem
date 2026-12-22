@@ -17,7 +17,15 @@ def main():
                 print("Product has no source")
 
         show_menu(book_count, "never", api_count, False)
-        choice = ask_choice()
+        try:
+            choice = ask_choice()
+        except KeyboardInterrupt:
+            print()
+            answer = input("Exit ShopScout? (Y/N): ").strip().upper()
+            if answer == "Y":
+                print("Goodbye!")
+                break
+            continue
 
         if choice == 0:
             print("Goodbye!")
