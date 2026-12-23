@@ -1,6 +1,6 @@
 def show_menu(book_count, last_scrape, api_count, logged_in):
     print("=========================================")
-    print("SHOPSCOUT - E-COMMERCE DATA COLLECTOR")
+    print("               SenPisem")
     print("=========================================")
     print("Books: " + str(book_count) + " (last scrape " + last_scrape + ")")
     print("API products: " + str(api_count))
