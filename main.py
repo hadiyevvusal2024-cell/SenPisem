@@ -1,4 +1,4 @@
-from shopscout.menu import show_menu, ask_choice
+from shopscout.menu import show_menu, ask_choice, settings_menu
 from shopscout.storage import load_json
 
 
@@ -30,6 +30,13 @@ def main():
         if choice == 0:
             print("Goodbye!")
             break
+
+        if choice == 10:
+            try:
+                settings_menu()
+            except KeyboardInterrupt:
+                print()
+            continue
 
         print("Option " + str(choice) + " is not ready yet.")
 

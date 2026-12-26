@@ -1,3 +1,6 @@
+from shopscout.storage import load_json, save_json
+
+
 def show_menu(book_count, last_scrape, api_count, logged_in):
     print("=========================================")
     print("               SenPisem")
@@ -34,4 +37,32 @@ def ask_choice():
             print("Invalid choice. Please enter a number between 0 and 11.")
         else:
             return int(choice)
-           
+
+
+def settings_menu():
+    config = load_json("config.json", {})
+    items = [
+        ("Delay in seconds", "http", "delay_seconds"),
+        ("Read timeout in seconds", "http", "read_timeout"),
+        ("Cache time in minutes", "cache", "ttl_minutes"),
+        ("API page size", "api", "page_size"),
+    ]
+
+    number = 1
+    for name, section, key in items:
+        print(str(number) + ". " + name + ": " + str(config[section][key]))
+        number += 1
+
+    choice = input("Setting to change (1-4, Enter to go back): ").strip()
+    if choice not in ["1", "2", "3", "4"]:
+        return
+
+    value = input("New value: ").strip()
+    if not value.isdecimal() or int(value) < 1:
+        print("Value must be a whole number, 1 or more.")
+        return
+
+    name, section, key = items[int(choice) - 1]
+    config[section][key] = int(value)
+    save_json("config.json", config)
+    print("Saved. Restart the program to apply.")
